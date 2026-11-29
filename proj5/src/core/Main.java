@@ -2,6 +2,7 @@ package core;
 
 import edu.princeton.cs.algs4.StdDraw;
 import tileengine.TERenderer;
+import tileengine.TETile;
 
 import java.awt.Color;
 import java.awt.Font;
@@ -11,6 +12,7 @@ public class Main {
     private static final int HEIGHT = 45;
     private static final Font TITLE_FONT = new Font("JetBrains Mono NL", Font.BOLD, 30);
     private static final Font MENU_FONT = new Font("JetBrains Mono NL", Font.PLAIN, 20);
+    private static final Font HUD_FONT = new Font("JetBrains Mono NL", Font.PLAIN, 28);
     TERenderer ter = new TERenderer();
 
     private void drawMainMenu() {
@@ -79,7 +81,20 @@ public class Main {
                 c = Character.toLowerCase(c);
                 world.movePlayer(c);
             }
+            int mouseX = (int) Math.floor(StdDraw.mouseX());
+            int mouseY = (int) Math.floor(StdDraw.mouseY());
+            String currTileString;
+            if (0 <= mouseX && mouseX < WIDTH && 0 <= mouseY && mouseY < HEIGHT) {
+                TETile currTile = world.getTiles()[mouseX][mouseY];
+                currTileString = currTile.description();
+            } else {
+                currTileString = "None";
+            }
             StdDraw.clear(Color.black);
+            StdDraw.setFont(HUD_FONT);
+            StdDraw.setPenColor(Color.white);
+            StdDraw.text(WIDTH / 2, HEIGHT + 1, currTileString);
+            ter.resetFont();
             ter.drawTiles(world.getTiles());
             StdDraw.show();
             StdDraw.pause(20);
