@@ -84,6 +84,31 @@ public class World {
         }
     }
 
+    public boolean autoMovePlayer() {
+        if (tiles[playerX][playerY + 1] == Tileset.PATH || tiles[playerX][playerY + 1] == Tileset.TARGET) {
+            tiles[playerX][playerY] = FLOOR;
+            playerY += 1;
+            tiles[playerX][playerY] = Tileset.AVATAR;
+            return true;
+        } else if (tiles[playerX][playerY - 1] == Tileset.PATH || tiles[playerX][playerY - 1] == Tileset.TARGET) {
+            tiles[playerX][playerY] = FLOOR;
+            playerY -= 1;
+            tiles[playerX][playerY] = Tileset.AVATAR;
+            return true;
+        } else if (tiles[playerX - 1][playerY] == Tileset.PATH || tiles[playerX - 1][playerY] == Tileset.TARGET) {
+            tiles[playerX][playerY] = FLOOR;
+            playerX -= 1;
+            tiles[playerX][playerY] = Tileset.AVATAR;
+            return true;
+        } else if (tiles[playerX + 1][playerY] == Tileset.PATH || tiles[playerX + 1][playerY] == Tileset.TARGET) {
+            tiles[playerX][playerY] = FLOOR;
+            playerX += 1;
+            tiles[playerX][playerY] = Tileset.AVATAR;
+            return true;
+        }
+        return false;
+    }
+
     public TETile[][] getTiles() {
         return tiles;
     }

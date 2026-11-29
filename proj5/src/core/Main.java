@@ -5,6 +5,7 @@ import edu.princeton.cs.algs4.Out;
 import edu.princeton.cs.algs4.StdDraw;
 import tileengine.TERenderer;
 import tileengine.TETile;
+import tileengine.Tileset;
 
 import java.io.File;
 import java.awt.Color;
@@ -13,6 +14,7 @@ import java.awt.Font;
 public class Main {
     private static final int WIDTH = 75;
     private static final int HEIGHT = 45;
+    private static final long AUTO_MOVE_INTERVAL_MS = 60;
     private static final Font TITLE_FONT = new Font("JetBrains Mono NL", Font.BOLD, 30);
     private static final Font MENU_FONT = new Font("JetBrains Mono NL", Font.PLAIN, 20);
     private static final Font HUD_FONT = new Font("JetBrains Mono NL", Font.PLAIN, 28);
@@ -91,6 +93,9 @@ public class Main {
 
     private void game() {
         boolean isCommandMode = false;
+        boolean isAutoMode = false;
+        boolean wasMousePressed = false;
+        long lastAutoMoveTime = 0;
         char c;
         while (true) {
             while (StdDraw.hasNextKeyTyped()) {
@@ -111,22 +116,44 @@ public class Main {
                         isCommandMode = false;
                     default:
                         isCommandMode = false;
+                        isAutoMode = false;
                         world.movePlayer(c);
                         break;
                 }
             }
+
             int mouseX = (int) Math.floor(StdDraw.mouseX());
             int mouseY = (int) Math.floor(StdDraw.mouseY());
-            if (StdDraw.isMousePressed()) {
-                world.shortestPath(mouseX, mouseY);
-            }
             String currTileString;
+
+            boolean isMousePressed = StdDraw.isMousePressed();
+            boolean justClicked = isMousePressed && !wasMousePressed;
+            wasMousePressed = isMousePressed;
             if (0 <= mouseX && mouseX < WIDTH && 0 <= mouseY && mouseY < HEIGHT) {
+                if (justClicked) {
+                    if (world.getTiles()[mouseX][mouseY] == Tileset.TARGET) {
+                        isAutoMode = true;
+                    } else {
+                        isAutoMode = false;
+                        world.shortestPath(mouseX, mouseY);
+                    }
+                }
                 TETile currTile = world.getTiles()[mouseX][mouseY];
                 currTileString = currTile.description();
             } else {
                 currTileString = "None";
             }
+
+            if (isAutoMode) {
+                long now = System.currentTimeMillis();
+                if (now - lastAutoMoveTime >= AUTO_MOVE_INTERVAL_MS) {
+                    if (!world.autoMovePlayer()) {
+                        isAutoMode = false;
+                    }
+                    lastAutoMoveTime = now;
+                }
+            }
+
             StdDraw.clear(Color.black);
             StdDraw.setFont(HUD_FONT);
             StdDraw.setPenColor(Color.white);
