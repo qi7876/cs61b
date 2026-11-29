@@ -83,7 +83,7 @@ public class TERenderer {
      * if you changed the pen settings.
      */
     public void resetFont() {
-        Font font = new Font("Monaco", Font.BOLD, TILE_SIZE - 2);
+        Font font = new Font("JetBrains Mono NL", Font.BOLD, TILE_SIZE - 2);
         StdDraw.setFont(font);
     }
 }

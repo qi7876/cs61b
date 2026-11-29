@@ -1,45 +1,81 @@
 package core;
 
-import tileengine.TERenderer;
 import tileengine.TETile;
 import tileengine.Tileset;
 
 import java.util.HashSet;
 import java.util.Random;
 
-import java.awt.Color;
-import edu.princeton.cs.algs4.StdDraw;
-
 public class World {
-    private static int world_width;
-    private static int world_height;
-    private static Random random;
-    private static TERenderer ter;
-    private static TETile[][] tiles;
+    private final int worldWidth;
+    private final int worldHeight;
+    private final Random random;
+    private final TETile[][] tiles;
+    private int playerX;
+    private int playerY;
+    private static final TETile BACKGROUND = Tileset.WATER;
+    private static final TETile FLOOR = Tileset.GRASS;
+    private static final TETile WALL = Tileset.TREE;
+
     private static final int MIN_ROOM_WIDTH = 5;
     private static final int MAX_ROOM_WIDTH = 10;
     private static final int MIN_ROOM_HEIGHT = 4;
     private static final int MAX_ROOM_HEIGHT = 8;
-    private static final int MIN_HALLWAY_LENGTH = 4;
-    private static final int MAX_HALLWAY_LENGTH = 6;
+    private static final int MIN_HALLWAY_LENGTH = 6;
+    private static final int MAX_HALLWAY_LENGTH = 8;
     private static final int FAIL_LIMIT = 10;
 
-    public static int[] generateWorld(int width, int height, int seed, TERenderer ter, TETile[][] tiles) {
-        World.world_width = width;
-        World.world_height = height;
-        World.random = new Random(seed);
-        World.ter = ter;
-        World.tiles = tiles;
+    public World(int width, int height, long seed) {
+        this.worldWidth = width;
+        this.worldHeight = height;
+        this.random = new Random(seed);
+        this.tiles = new TETile[worldWidth][worldHeight];
 
-        for (int x = 0; x < world_width; x++) {
-            for (int y = 0; y < world_height; y++) {
-                tiles[x][y] = Tileset.NOTHING;
+        generate();
+    }
+
+    public void movePlayer(char c) {
+        int nextX = playerX;
+        int nextY = playerY;
+
+        switch (c) {
+            case 'w':
+                nextY += 1;
+                break;
+            case 'a':
+                nextX -= 1;
+                break;
+            case 's':
+                nextY -= 1;
+                break;
+            case 'd':
+                nextX += 1;
+                break;
+            default:
+                break;
+        }
+        if (tiles[nextX][nextY] == FLOOR) {
+            tiles[playerX][playerY] = FLOOR;
+            playerX = nextX;
+            playerY = nextY;
+            tiles[playerX][playerY] = Tileset.AVATAR;
+        }
+    }
+
+    public TETile[][] getTiles() {
+        return tiles;
+    }
+
+    private void generate() {
+        for (int x = 0; x < worldWidth; x++) {
+            for (int y = 0; y < worldHeight; y++) {
+                tiles[x][y] = BACKGROUND;
             }
         }
 
-        int[] player_init_xy = generateFloor();
+        generateFloor();
         generateWall();
-        return player_init_xy;
+        tiles[playerX][playerY] = Tileset.AVATAR;
     }
 
     private enum Direction {
@@ -49,29 +85,47 @@ public class World {
         RIGHT
     }
 
-    private static Direction getRandomDirections() {
+    private Direction getRandomDirection() {
         int choice = random.nextInt(4);
-        if (choice == 0) {
-            return Direction.UP;
-        } else if (choice == 1) {
-            return Direction.DOWN;
-        } else if (choice == 2) {
-            return Direction.LEFT;
-        } else {
-            return Direction.RIGHT;
+        switch (choice) {
+            case 0:
+                return Direction.UP;
+            case 1:
+                return Direction.DOWN;
+            case 2:
+                return Direction.LEFT;
+            case 3:
+                return Direction.RIGHT;
+            default:
+                return null;
         }
     }
 
-    private static boolean checkTile(TETile[][] tiles, int x, int y, int width, int height) {
-        if (x <= 0 || x >= world_width || y <= 0 || y >= world_height) {
+    private Direction getReversedDirection(Direction d) {
+        switch (d) {
+            case DOWN:
+                return Direction.UP;
+            case LEFT:
+                return Direction.RIGHT;
+            case RIGHT:
+                return Direction.LEFT;
+            case UP:
+                return Direction.DOWN;
+            default:
+                return null;
+        }
+    }
+
+    private boolean checkTile(TETile[][] tiles, int x, int y, int width, int height) {
+        if (x <= 0 || x >= worldWidth || y <= 0 || y >= worldHeight) {
             return false;
         }
-        if (x + width >= world_width || y + height >= world_height) {
+        if (x + width >= worldWidth || y + height >= worldHeight) {
             return false;
         }
         for (int i = 0; i < width; i++) {
             for (int j = 0; j < height; j++) {
-                if (tiles[x + i][y + j] != Tileset.NOTHING) {
+                if (tiles[x + i][y + j] != BACKGROUND) {
                     return false;
                 }
             }
@@ -79,7 +133,7 @@ public class World {
         return true;
     }
 
-    private static void fillTile(TETile[][] tiles, TETile tetile, int x, int y, int width, int height) {
+    private void fillTile(TETile[][] tiles, TETile tetile, int x, int y, int width, int height) {
         for (int i = 0; i < width; i++) {
             for (int j = 0; j < height; j++) {
                 tiles[x + i][y + j] = tetile;
@@ -87,102 +141,99 @@ public class World {
         }
     }
 
-    private static void generateHallwayAndRoom(TETile[][] tiles, int room_x, int zoom_y, int room_width,
-            int room_height,
-            HashSet<Direction> blocked_direction) {
-        StdDraw.clear(Color.black);
-        ter.drawTiles(tiles);
-        StdDraw.show();
-        StdDraw.pause(20);
-        int hallway_fail_count = 0;
-        while (hallway_fail_count < FAIL_LIMIT && blocked_direction.size() < 3) {
-            Direction to = getRandomDirections();
-            if (blocked_direction.contains(to)) {
+    private void generateHallwayAndRoom(TETile[][] tiles, int roomX, int zoomY, int roomWidth,
+            int roomHeight,
+            HashSet<Direction> blockedDirection) {
+        int hallwayFailCount = 0;
+        while (hallwayFailCount < FAIL_LIMIT && blockedDirection.size() < 4) {
+            Direction to = getRandomDirection();
+            if (blockedDirection.contains(to)) {
                 continue;
             }
-            int hallway_width, hallway_height;
+            int hallwayWidth, hallwayHeight;
             if (to == Direction.UP || to == Direction.DOWN) {
-                hallway_width = 1;
-                hallway_height = random.nextInt(MIN_HALLWAY_LENGTH, MAX_HALLWAY_LENGTH);
+                hallwayWidth = 1;
+                hallwayHeight = random.nextInt(MIN_HALLWAY_LENGTH, MAX_HALLWAY_LENGTH);
             } else {
-                hallway_width = random.nextInt(MIN_HALLWAY_LENGTH, MAX_HALLWAY_LENGTH);
-                hallway_height = 1;
+                hallwayWidth = random.nextInt(MIN_HALLWAY_LENGTH, MAX_HALLWAY_LENGTH);
+                hallwayHeight = 1;
             }
-            int hallway_x, hallway_y;
+            int hallwayX, hallwayY;
             if (to == Direction.UP) {
-                hallway_x = random.nextInt(room_x + 1, room_x + room_width - 2);
-                hallway_y = zoom_y + room_height;
+                hallwayX = random.nextInt(roomX + 1, roomX + roomWidth - 2);
+                hallwayY = zoomY + roomHeight;
             } else if (to == Direction.DOWN) {
-                hallway_x = random.nextInt(room_x + 1, room_x + room_width - 2);
-                hallway_y = zoom_y - hallway_height;
+                hallwayX = random.nextInt(roomX + 1, roomX + roomWidth - 2);
+                hallwayY = zoomY - hallwayHeight;
             } else if (to == Direction.LEFT) {
-                hallway_x = room_x - hallway_width;
-                hallway_y = random.nextInt(zoom_y + 1, zoom_y + room_height - 2);
+                hallwayX = roomX - hallwayWidth;
+                hallwayY = random.nextInt(zoomY + 1, zoomY + roomHeight - 2);
             } else {
-                hallway_x = room_x + room_width;
-                hallway_y = random.nextInt(zoom_y + 1, zoom_y + room_height - 2);
+                hallwayX = roomX + roomWidth;
+                hallwayY = random.nextInt(zoomY + 1, zoomY + roomHeight - 2);
             }
 
-            if (checkTile(tiles, hallway_x, hallway_y, hallway_width, hallway_height)) {
-                int room_fail_count = 0;
-                while (room_fail_count < FAIL_LIMIT) {
-                    int new_room_width = random.nextInt(MIN_ROOM_WIDTH, MAX_ROOM_WIDTH);
-                    int new_room_height = random.nextInt(MIN_ROOM_HEIGHT, MAX_ROOM_HEIGHT);
-                    int new_zoom_x, new_zoom_y;
+            if (checkTile(tiles, hallwayX, hallwayY, hallwayWidth, hallwayHeight)) {
+                int roomFailCount = 0;
+                while (roomFailCount < FAIL_LIMIT) {
+                    int newRoomWidth = random.nextInt(MIN_ROOM_WIDTH, MAX_ROOM_WIDTH);
+                    int newRoomHeight = random.nextInt(MIN_ROOM_HEIGHT, MAX_ROOM_HEIGHT);
+                    int newZoomX, newZoomY;
                     if (to == Direction.UP) {
-                        new_zoom_x = hallway_x - random.nextInt(new_room_width);
-                        new_zoom_y = hallway_y + hallway_height;
+                        newZoomX = hallwayX - random.nextInt(newRoomWidth);
+                        newZoomY = hallwayY + hallwayHeight;
                     } else if (to == Direction.DOWN) {
-                        new_zoom_x = hallway_x - random.nextInt(new_room_width);
-                        new_zoom_y = hallway_y - new_room_height;
+                        newZoomX = hallwayX - random.nextInt(newRoomWidth);
+                        newZoomY = hallwayY - newRoomHeight;
                     } else if (to == Direction.LEFT) {
-                        new_zoom_x = hallway_x - new_room_width;
-                        new_zoom_y = hallway_y - random.nextInt(new_room_height);
+                        newZoomX = hallwayX - newRoomWidth;
+                        newZoomY = hallwayY - random.nextInt(newRoomHeight);
                     } else {
-                        new_zoom_x = hallway_x + hallway_width;
-                        new_zoom_y = hallway_y - random.nextInt(new_room_height);
+                        newZoomX = hallwayX + hallwayWidth;
+                        newZoomY = hallwayY - random.nextInt(newRoomHeight);
                     }
 
-                    if (checkTile(tiles, new_zoom_x, new_zoom_y, new_room_width, new_room_height)) {
-                        fillTile(tiles, Tileset.FLOOR, hallway_x, hallway_y, hallway_width, hallway_height);
-                        fillTile(tiles, Tileset.FLOOR, new_zoom_x, new_zoom_y, new_room_width, new_room_height);
-                        blocked_direction.add(to);
-                        HashSet<Direction> new_blocked_direction = new HashSet<>();
-                        new_blocked_direction.add(to);
-                        generateHallwayAndRoom(tiles, new_zoom_x, new_zoom_y, new_room_width, new_room_height,
-                                new_blocked_direction);
+                    if (checkTile(tiles, newZoomX, newZoomY, newRoomWidth, newRoomHeight)) {
+                        fillTile(tiles, FLOOR, hallwayX, hallwayY, hallwayWidth, hallwayHeight);
+                        fillTile(tiles, FLOOR, newZoomX, newZoomY, newRoomWidth, newRoomHeight);
+                        blockedDirection.add(to);
+                        HashSet<Direction> newBlockedDirection = new HashSet<>();
+                        newBlockedDirection.add(getReversedDirection(to));
+                        generateHallwayAndRoom(tiles, newZoomX, newZoomY, newRoomWidth, newRoomHeight,
+                                newBlockedDirection);
                         break;
                     } else {
-                        room_fail_count += 1;
+                        roomFailCount += 1;
                     }
                 }
 
-                if (room_fail_count == FAIL_LIMIT) {
-                    hallway_fail_count += 1;
+                if (roomFailCount == FAIL_LIMIT) {
+                    hallwayFailCount += 1;
                 }
             } else {
-                hallway_fail_count += 1;
+                hallwayFailCount += 1;
             }
         }
     }
 
-    private static int[] generateFloor() {
-        // choose a random coordinate
-        int room_x = random.nextInt((int) (world_width * 0.8));
-        int room_y = random.nextInt((int) (world_height * 0.8));
+    private int[] generateFloor() {
         // randomly generate the first room
-        int try_count = 0;
-        while (try_count < FAIL_LIMIT) {
-            int room_width = random.nextInt(MIN_ROOM_WIDTH, MAX_ROOM_WIDTH);
-            int room_height = random.nextInt(MIN_ROOM_HEIGHT, MAX_ROOM_HEIGHT);
-            if (checkTile(tiles, room_x, room_y, room_width, room_height)) {
-                fillTile(tiles, Tileset.FLOOR, room_x, room_y, room_width, room_height);
-                HashSet<Direction> blocked_direction = new HashSet<>();
-                blocked_direction.add(getRandomDirections());
-                generateHallwayAndRoom(tiles, room_x, room_y, room_width, room_height, blocked_direction);
-                return new int[] { room_x, room_y };
+        int tryCount = 0;
+        while (tryCount < FAIL_LIMIT) {
+            int roomX = random.nextInt((int) (worldWidth * 0.8));
+            int roomY = random.nextInt((int) (worldHeight * 0.8));
+            playerX = roomX;
+            playerY = roomY;
+            int roomWidth = random.nextInt(MIN_ROOM_WIDTH, MAX_ROOM_WIDTH);
+            int roomHeight = random.nextInt(MIN_ROOM_HEIGHT, MAX_ROOM_HEIGHT);
+            if (checkTile(tiles, roomX, roomY, roomWidth, roomHeight)) {
+                fillTile(tiles, FLOOR, roomX, roomY, roomWidth, roomHeight);
+                HashSet<Direction> blockedDirection = new HashSet<>();
+                blockedDirection.add(getRandomDirection());
+                generateHallwayAndRoom(tiles, roomX, roomY, roomWidth, roomHeight, blockedDirection);
+                return new int[] { roomX, roomY };
             } else {
-                try_count += 1;
+                tryCount += 1;
             }
         }
         IO.println("Failed to generate the world!");
@@ -190,21 +241,34 @@ public class World {
         return null;
     }
 
-    private static void generateWall() {
-        for (int x = 0; x < world_width; x++) {
-            for (int y = 0; y < world_height; y++) {
-                if (tiles[x][y] == Tileset.FLOOR) {
-                    if (y + 1 < world_height && tiles[x][y + 1] == Tileset.NOTHING) {
-                        tiles[x][y + 1] = Tileset.WALL;
+    private void generateWall() {
+        for (int x = 0; x < worldWidth; x++) {
+            for (int y = 0; y < worldHeight; y++) {
+                if (tiles[x][y] == FLOOR) {
+                    if (y + 1 < worldHeight && tiles[x][y + 1] == BACKGROUND) {
+                        tiles[x][y + 1] = WALL;
                     }
-                    if (0 <= y - 1 && tiles[x][y - 1] == Tileset.NOTHING) {
-                        tiles[x][y - 1] = Tileset.WALL;
+                    if (0 <= y - 1 && tiles[x][y - 1] == BACKGROUND) {
+                        tiles[x][y - 1] = WALL;
                     }
-                    if (0 <= x - 1 && tiles[x - 1][y] == Tileset.NOTHING) {
-                        tiles[x - 1][y] = Tileset.WALL;
+                    if (0 <= x - 1 && tiles[x - 1][y] == BACKGROUND) {
+                        tiles[x - 1][y] = WALL;
                     }
-                    if (x + 1 < world_width && tiles[x + 1][y] == Tileset.NOTHING) {
-                        tiles[x + 1][y] = Tileset.WALL;
+                    if (x + 1 < worldWidth && tiles[x + 1][y] == BACKGROUND) {
+                        tiles[x + 1][y] = WALL;
+                    }
+
+                    if (y + 1 < worldHeight && 0 <= x - 1 && tiles[x - 1][y + 1] == BACKGROUND) {
+                        tiles[x - 1][y + 1] = WALL;
+                    }
+                    if (y + 1 < worldHeight && x + 1 < worldWidth && tiles[x + 1][y + 1] == BACKGROUND) {
+                        tiles[x + 1][y + 1] = WALL;
+                    }
+                    if (0 <= y - 1 && 0 <= x - 1 && tiles[x - 1][y - 1] == BACKGROUND) {
+                        tiles[x - 1][y - 1] = WALL;
+                    }
+                    if (0 <= y - 1 && x + 1 < worldWidth && tiles[x + 1][y - 1] == BACKGROUND) {
+                        tiles[x + 1][y - 1] = WALL;
                     }
                 }
             }
