@@ -22,6 +22,8 @@ public class Tileset {
     public static final TETile TREE = new TETile('♣', new Color(74, 103, 65), new Color(48, 69, 41), "tree", 11);
     public static final TETile GRASS = new TETile(' ', Color.green, new Color(34, 49, 29), "grass", 4);
     public static final TETile WATER = new TETile('~', new Color(0, 64, 128), new Color(0, 51, 102), "water", 5);
+    public static final TETile PATH = new TETile('·', Color.white, new Color(34, 49, 29), "path", 2);
+    public static final TETile TARGET = new TETile('O', Color.white, new Color(34, 49, 29), "target", 2);
 
     public static final TETile WALL = new TETile('#', new Color(216, 128, 128), Color.darkGray, "wall", 1);
     public static final TETile FLOOR = new TETile('·', new Color(128, 192, 128), Color.black, "floor", 2);

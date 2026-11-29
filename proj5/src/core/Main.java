@@ -17,6 +17,7 @@ public class Main {
     private static final Font MENU_FONT = new Font("JetBrains Mono NL", Font.PLAIN, 20);
     private static final Font HUD_FONT = new Font("JetBrains Mono NL", Font.PLAIN, 28);
     TERenderer ter = new TERenderer();
+    World world;
     String saveFilename = "save.txt";
     File saveFile = new File(saveFilename);
 
@@ -88,7 +89,7 @@ public class Main {
         }
     }
 
-    private void game(World world) {
+    private void game() {
         boolean isCommandMode = false;
         char c;
         while (true) {
@@ -113,10 +114,12 @@ public class Main {
                         world.movePlayer(c);
                         break;
                 }
-
             }
             int mouseX = (int) Math.floor(StdDraw.mouseX());
             int mouseY = (int) Math.floor(StdDraw.mouseY());
+            if (StdDraw.isMousePressed()) {
+                world.shortestPath(mouseX, mouseY);
+            }
             String currTileString;
             if (0 <= mouseX && mouseX < WIDTH && 0 <= mouseY && mouseY < HEIGHT) {
                 TETile currTile = world.getTiles()[mouseX][mouseY];
@@ -142,17 +145,14 @@ public class Main {
         ter.initialize(WIDTH, HEIGHT);
 
         char c;
-        World world;
         while (true) {
             while (StdDraw.hasNextKeyTyped()) {
                 c = StdDraw.nextKeyTyped();
                 c = Character.toLowerCase(c);
-
                 switch (c) {
                     case 'n':
                         world = new World(WIDTH, HEIGHT, getSeed());
-                        IO.println("Game Start!");
-                        game(world);
+                        game();
                         break;
                     case 'l':
                         if (saveFile.exists()) {
@@ -162,8 +162,7 @@ public class Main {
                                 int playerX = Integer.parseInt(in.readLine());
                                 int playerY = Integer.parseInt(in.readLine());
                                 world = new World(WIDTH, HEIGHT, seed, playerX, playerY);
-                                IO.println("Game Start!");
-                                game(world);
+                                game();
                             }
                         } else {
                             StdDraw.clear(Color.black);

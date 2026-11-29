@@ -5,6 +5,10 @@ import tileengine.TETile;
 import tileengine.Tileset;
 
 import java.util.HashSet;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Random;
 
 public class World {
@@ -52,6 +56,7 @@ public class World {
     }
 
     public void movePlayer(char c) {
+        cleanPathAndTarget();
         int nextX = playerX;
         int nextY = playerY;
 
@@ -87,6 +92,74 @@ public class World {
         out.println(seed);
         out.println(playerX);
         out.println(playerY);
+    }
+
+    public record Point(int x, int y) {
+    }
+
+    public void shortestPath(int targetX, int targetY) {
+        cleanPathAndTarget();
+        if (tiles[targetX][targetY] != FLOOR) {
+            return;
+        }
+        Deque<Point> queue = new ArrayDeque<Point>();
+        Map<Point, Point> parent = new HashMap<>();
+
+        Point start = new Point(playerX, playerY);
+        Point goal = new Point(targetX, targetY);
+        queue.addLast(start);
+        parent.put(start, null);
+
+        while (!queue.isEmpty()) {
+            Point curr = queue.poll();
+            if (curr.equals(goal)) {
+                tiles[curr.x][curr.y] = Tileset.TARGET;
+                curr = parent.get(curr);
+                while (!curr.equals(start)) {
+                    tiles[curr.x][curr.y] = Tileset.PATH;
+                    curr = parent.get(curr);
+                }
+                return;
+            }
+            if (tiles[curr.x][curr.y + 1] == FLOOR) {
+                Point up = new Point(curr.x, curr.y + 1);
+                if (!parent.containsKey(up)) {
+                    queue.addLast(up);
+                    parent.put(up, curr);
+                }
+            }
+            if (tiles[curr.x][curr.y - 1] == FLOOR) {
+                Point down = new Point(curr.x, curr.y - 1);
+                if (!parent.containsKey(down)) {
+                    queue.addLast(down);
+                    parent.put(down, curr);
+                }
+            }
+            if (tiles[curr.x - 1][curr.y] == FLOOR) {
+                Point left = new Point(curr.x - 1, curr.y);
+                if (!parent.containsKey(left)) {
+                    queue.addLast(left);
+                    parent.put(left, curr);
+                }
+            }
+            if (tiles[curr.x + 1][curr.y] == FLOOR) {
+                Point right = new Point(curr.x + 1, curr.y);
+                if (!parent.containsKey(right)) {
+                    queue.addLast(right);
+                    parent.put(right, curr);
+                }
+            }
+        }
+    }
+
+    private void cleanPathAndTarget() {
+        for (int x = 0; x < worldWidth; x++) {
+            for (int y = 0; y < worldHeight; y++) {
+                if (tiles[x][y] == Tileset.PATH || tiles[x][y] == Tileset.TARGET) {
+                    tiles[x][y] = FLOOR;
+                }
+            }
+        }
     }
 
     private void generate() {
