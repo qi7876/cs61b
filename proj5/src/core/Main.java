@@ -3,6 +3,7 @@ package core;
 import edu.princeton.cs.algs4.StdDraw;
 import tileengine.TERenderer;
 import tileengine.TETile;
+import tileengine.Tileset;
 
 import java.awt.Color;
 import java.awt.Font;
@@ -69,17 +70,50 @@ public class Main {
             StdDraw.clear(Color.black);
             drawSeedMenu(seed_sb.toString());
             StdDraw.show();
-            StdDraw.pause(50);
+            StdDraw.pause(20);
         }
     }
 
-    private void game() {
+    private void game(int x, int y) {
         char c;
         while (true) {
+            while (StdDraw.hasNextKeyTyped()) {
+                c = StdDraw.nextKeyTyped();
+                c = Character.toLowerCase(c);
+                switch (c) {
+                    case 'w':
+                        if (tiles[x][y + 1] == Tileset.FLOOR) {
+                            tiles[x][y] = Tileset.FLOOR;
+                            y = y + 1;
+                        }
+                        break;
+                    case 'a':
+                        if (tiles[x - 1][y] == Tileset.FLOOR) {
+                            tiles[x][y] = Tileset.FLOOR;
+                            x = x - 1;
+                        }
+                        break;
+                    case 's':
+                        if (tiles[x][y - 1] == Tileset.FLOOR) {
+                            tiles[x][y] = Tileset.FLOOR;
+                            y = y - 1;
+                        }
+                        break;
+                    case 'd':
+                        if (tiles[x + 1][y] == Tileset.FLOOR) {
+                            tiles[x][y] = Tileset.FLOOR;
+                            x = x + 1;
+                        }
+                        break;
+                    default:
+                        break;
+                }
+            }
             StdDraw.clear(Color.black);
+            tiles[x][y] = Tileset.AVATAR;
             ter.drawTiles(tiles);
             StdDraw.show();
-            StdDraw.pause(50);
+            StdDraw.pause(20);
         }
     }
 
@@ -97,9 +131,9 @@ public class Main {
 
                 switch (c) {
                     case 'n':
-                        World.generateWorld(WIDTH, HEIGHT, getSeed(), ter, tiles);
+                        int[] player_init_xy = World.generateWorld(WIDTH, HEIGHT, getSeed(), ter, tiles);
                         IO.println("Game Start!");
-                        game();
+                        game(player_init_xy[0], player_init_xy[1]);
                         break;
                     case 'l':
                         break;
@@ -110,7 +144,7 @@ public class Main {
                         break;
                 }
             }
-            StdDraw.pause(50);
+            StdDraw.pause(20);
         }
     }
 }

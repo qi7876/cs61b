@@ -24,7 +24,7 @@ public class World {
     private static final int MAX_HALLWAY_LENGTH = 6;
     private static final int FAIL_LIMIT = 10;
 
-    public static void generateWorld(int width, int height, int seed, TERenderer ter, TETile[][] tiles) {
+    public static int[] generateWorld(int width, int height, int seed, TERenderer ter, TETile[][] tiles) {
         World.world_width = width;
         World.world_height = height;
         World.random = new Random(seed);
@@ -37,8 +37,9 @@ public class World {
             }
         }
 
-        generateFloor();
+        int[] player_init_xy = generateFloor();
         generateWall();
+        return player_init_xy;
     }
 
     private enum Direction {
@@ -165,7 +166,7 @@ public class World {
         }
     }
 
-    private static void generateFloor() {
+    private static int[] generateFloor() {
         // choose a random coordinate
         int room_x = random.nextInt((int) (world_width * 0.8));
         int room_y = random.nextInt((int) (world_height * 0.8));
@@ -179,11 +180,14 @@ public class World {
                 HashSet<Direction> blocked_direction = new HashSet<>();
                 blocked_direction.add(getRandomDirections());
                 generateHallwayAndRoom(tiles, room_x, room_y, room_width, room_height, blocked_direction);
-                return;
+                return new int[] { room_x, room_y };
             } else {
                 try_count += 1;
             }
         }
+        IO.println("Failed to generate the world!");
+        System.exit(1);
+        return null;
     }
 
     private static void generateWall() {
