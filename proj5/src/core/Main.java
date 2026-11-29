@@ -1,9 +1,12 @@
 package core;
 
+import edu.princeton.cs.algs4.In;
+import edu.princeton.cs.algs4.Out;
 import edu.princeton.cs.algs4.StdDraw;
 import tileengine.TERenderer;
 import tileengine.TETile;
 
+import java.io.File;
 import java.awt.Color;
 import java.awt.Font;
 
@@ -14,6 +17,8 @@ public class Main {
     private static final Font MENU_FONT = new Font("JetBrains Mono NL", Font.PLAIN, 20);
     private static final Font HUD_FONT = new Font("JetBrains Mono NL", Font.PLAIN, 28);
     TERenderer ter = new TERenderer();
+    String saveFilename = "save.txt";
+    File saveFile = new File(saveFilename);
 
     private void drawMainMenu() {
         StdDraw.setPenColor(Color.white);
@@ -24,6 +29,16 @@ public class Main {
         StdDraw.text(WIDTH / 2, HEIGHT * 2 / 5, "(N) New Game");
         StdDraw.text(WIDTH / 2, HEIGHT * 2 / 5 - 2, "(L) Load Game");
         StdDraw.text(WIDTH / 2, HEIGHT * 2 / 5 - 4, "(Q) Quit Game");
+        ter.resetFont();
+    }
+
+    private void drawLoadErrorMenu() {
+        StdDraw.setPenColor(Color.white);
+        StdDraw.setFont(TITLE_FONT);
+        StdDraw.text(WIDTH / 2, HEIGHT * 3 / 5, "CS61B: BYOW");
+
+        StdDraw.setFont(MENU_FONT);
+        StdDraw.text(WIDTH / 2, HEIGHT * 2 / 5, "No save file found!");
         ter.resetFont();
     }
 
@@ -74,12 +89,31 @@ public class Main {
     }
 
     private void game(World world) {
+        boolean isCommandMode = false;
         char c;
         while (true) {
             while (StdDraw.hasNextKeyTyped()) {
                 c = StdDraw.nextKeyTyped();
                 c = Character.toLowerCase(c);
-                world.movePlayer(c);
+
+                switch (c) {
+                    case ':':
+                        isCommandMode = true;
+                        break;
+                    case 'q':
+                        if (isCommandMode) {
+                            Out out = new Out(saveFilename);
+                            world.saveWorld(out);
+                            out.close();
+                            System.exit(0);
+                        }
+                        isCommandMode = false;
+                    default:
+                        isCommandMode = false;
+                        world.movePlayer(c);
+                        break;
+                }
+
             }
             int mouseX = (int) Math.floor(StdDraw.mouseX());
             int mouseY = (int) Math.floor(StdDraw.mouseY());
@@ -94,6 +128,9 @@ public class Main {
             StdDraw.setFont(HUD_FONT);
             StdDraw.setPenColor(Color.white);
             StdDraw.text(WIDTH / 2, HEIGHT + 1, currTileString);
+            if (isCommandMode) {
+                StdDraw.textRight(WIDTH, HEIGHT + 1, "Command Mode");
+            }
             ter.resetFont();
             ter.drawTiles(world.getTiles());
             StdDraw.show();
@@ -103,11 +140,9 @@ public class Main {
 
     public void main(String[] args) {
         ter.initialize(WIDTH, HEIGHT);
-        StdDraw.clear(Color.black);
-        drawMainMenu();
-        StdDraw.show();
 
         char c;
+        World world;
         while (true) {
             while (StdDraw.hasNextKeyTyped()) {
                 c = StdDraw.nextKeyTyped();
@@ -115,11 +150,27 @@ public class Main {
 
                 switch (c) {
                     case 'n':
-                        World world = new World(WIDTH, HEIGHT, getSeed());
+                        world = new World(WIDTH, HEIGHT, getSeed());
                         IO.println("Game Start!");
                         game(world);
                         break;
                     case 'l':
+                        if (saveFile.exists()) {
+                            In in = new In(saveFile);
+                            if (in.hasNextLine()) {
+                                long seed = Long.parseLong(in.readLine());
+                                int playerX = Integer.parseInt(in.readLine());
+                                int playerY = Integer.parseInt(in.readLine());
+                                world = new World(WIDTH, HEIGHT, seed, playerX, playerY);
+                                IO.println("Game Start!");
+                                game(world);
+                            }
+                        } else {
+                            StdDraw.clear(Color.black);
+                            drawLoadErrorMenu();
+                            StdDraw.show();
+                            StdDraw.pause(1500);
+                        }
                         break;
                     case 'q':
                         System.exit(0);
@@ -128,6 +179,9 @@ public class Main {
                         break;
                 }
             }
+            StdDraw.clear(Color.black);
+            drawMainMenu();
+            StdDraw.show();
             StdDraw.pause(20);
         }
     }

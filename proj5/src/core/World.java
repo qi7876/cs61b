@@ -1,5 +1,6 @@
 package core;
 
+import edu.princeton.cs.algs4.Out;
 import tileengine.TETile;
 import tileengine.Tileset;
 
@@ -9,6 +10,7 @@ import java.util.Random;
 public class World {
     private final int worldWidth;
     private final int worldHeight;
+    private final long seed;
     private final Random random;
     private final TETile[][] tiles;
     private int playerX;
@@ -28,10 +30,25 @@ public class World {
     public World(int width, int height, long seed) {
         this.worldWidth = width;
         this.worldHeight = height;
+        this.seed = seed;
         this.random = new Random(seed);
         this.tiles = new TETile[worldWidth][worldHeight];
 
         generate();
+        tiles[playerX][playerY] = Tileset.AVATAR;
+    }
+
+    public World(int width, int height, long seed, int playerX, int playerY) {
+        this.worldWidth = width;
+        this.worldHeight = height;
+        this.seed = seed;
+        this.random = new Random(seed);
+        this.tiles = new TETile[worldWidth][worldHeight];
+
+        generate();
+        this.playerX = playerX;
+        this.playerY = playerY;
+        tiles[playerX][playerY] = Tileset.AVATAR;
     }
 
     public void movePlayer(char c) {
@@ -66,6 +83,12 @@ public class World {
         return tiles;
     }
 
+    public void saveWorld(Out out) {
+        out.println(seed);
+        out.println(playerX);
+        out.println(playerY);
+    }
+
     private void generate() {
         for (int x = 0; x < worldWidth; x++) {
             for (int y = 0; y < worldHeight; y++) {
@@ -75,7 +98,6 @@ public class World {
 
         generateFloor();
         generateWall();
-        tiles[playerX][playerY] = Tileset.AVATAR;
     }
 
     private enum Direction {
