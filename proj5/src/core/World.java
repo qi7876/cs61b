@@ -42,19 +42,6 @@ public class World {
         tiles[playerX][playerY] = Tileset.AVATAR;
     }
 
-    public World(int width, int height, long seed, int playerX, int playerY) {
-        this.worldWidth = width;
-        this.worldHeight = height;
-        this.seed = seed;
-        this.random = new Random(seed);
-        this.tiles = new TETile[worldWidth][worldHeight];
-
-        generate();
-        this.playerX = playerX;
-        this.playerY = playerY;
-        tiles[playerX][playerY] = Tileset.AVATAR;
-    }
-
     public void movePlayer(char c) {
         cleanPathAndTarget();
         int nextX = playerX;
@@ -84,39 +71,37 @@ public class World {
         }
     }
 
-    public boolean autoMovePlayer() {
+    public char autoMovePlayer() {
         if (tiles[playerX][playerY + 1] == Tileset.PATH || tiles[playerX][playerY + 1] == Tileset.TARGET) {
             tiles[playerX][playerY] = FLOOR;
             playerY += 1;
             tiles[playerX][playerY] = Tileset.AVATAR;
-            return true;
+            return 'w';
         } else if (tiles[playerX][playerY - 1] == Tileset.PATH || tiles[playerX][playerY - 1] == Tileset.TARGET) {
             tiles[playerX][playerY] = FLOOR;
             playerY -= 1;
             tiles[playerX][playerY] = Tileset.AVATAR;
-            return true;
+            return 's';
         } else if (tiles[playerX - 1][playerY] == Tileset.PATH || tiles[playerX - 1][playerY] == Tileset.TARGET) {
             tiles[playerX][playerY] = FLOOR;
             playerX -= 1;
             tiles[playerX][playerY] = Tileset.AVATAR;
-            return true;
+            return 'a';
         } else if (tiles[playerX + 1][playerY] == Tileset.PATH || tiles[playerX + 1][playerY] == Tileset.TARGET) {
             tiles[playerX][playerY] = FLOOR;
             playerX += 1;
             tiles[playerX][playerY] = Tileset.AVATAR;
-            return true;
+            return 'd';
         }
-        return false;
+        return ' ';
     }
 
     public TETile[][] getTiles() {
         return tiles;
     }
 
-    public void saveWorld(Out out) {
-        out.println(seed);
-        out.println(playerX);
-        out.println(playerY);
+    public long getSeed() {
+        return seed;
     }
 
     public record Point(int x, int y) {

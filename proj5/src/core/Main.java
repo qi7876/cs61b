@@ -22,6 +22,8 @@ public class Main {
     World world;
     String saveFilename = "save.txt";
     File saveFile = new File(saveFilename);
+    Out out;
+    StringBuilder operations;
 
     private void drawMainMenu() {
         StdDraw.setPenColor(Color.white);
@@ -108,8 +110,10 @@ public class Main {
                         break;
                     case 'q':
                         if (isCommandMode) {
-                            Out out = new Out(saveFilename);
-                            world.saveWorld(out);
+                            out.print("n");
+                            out.print(world.getSeed());
+                            out.print("s");
+                            out.print(operations);
                             out.close();
                             System.exit(0);
                         }
@@ -117,6 +121,7 @@ public class Main {
                     default:
                         isCommandMode = false;
                         isAutoMode = false;
+                        operations.append(c);
                         world.movePlayer(c);
                         break;
                 }
@@ -147,8 +152,11 @@ public class Main {
             if (isAutoMode) {
                 long now = System.currentTimeMillis();
                 if (now - lastAutoMoveTime >= AUTO_MOVE_INTERVAL_MS) {
-                    if (!world.autoMovePlayer()) {
+                    char operation = world.autoMovePlayer();
+                    if (operation == ' ') {
                         isAutoMode = false;
+                    } else {
+                        operations.append(operation);
                     }
                     lastAutoMoveTime = now;
                 }
@@ -178,6 +186,8 @@ public class Main {
                 c = Character.toLowerCase(c);
                 switch (c) {
                     case 'n':
+                        operations = new StringBuilder();
+                        out = new Out(saveFilename);
                         world = new World(WIDTH, HEIGHT, getSeed());
                         game();
                         break;
@@ -185,10 +195,20 @@ public class Main {
                         if (saveFile.exists()) {
                             In in = new In(saveFile);
                             if (in.hasNextLine()) {
-                                long seed = Long.parseLong(in.readLine());
-                                int playerX = Integer.parseInt(in.readLine());
-                                int playerY = Integer.parseInt(in.readLine());
-                                world = new World(WIDTH, HEIGHT, seed, playerX, playerY);
+                                String save = in.readLine();
+                                int sIndex = save.indexOf('s');
+                                long seed;
+                                if (sIndex > 1) {
+                                    seed = Long.parseLong(save.substring(1, sIndex));
+                                } else {
+                                    seed = 42;
+                                }
+                                operations = new StringBuilder(save.substring(sIndex + 1));
+                                out = new Out(saveFilename);
+                                world = new World(WIDTH, HEIGHT, seed);
+                                for (int i = 0; i < operations.length(); i++) {
+                                    world.movePlayer(operations.charAt(i));
+                                }
                                 game();
                             }
                         } else {
